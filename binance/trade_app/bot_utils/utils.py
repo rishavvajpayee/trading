@@ -161,7 +161,7 @@ async def sell_function(
 
         pt_pnl = await per_trade_calc(pt_buy=pt_buy, pt_sell=pt_sell)
 
-        """ increase the number of done trades """
+        # increase the number of done trades
         done_number_of_trades += 1
         return done_number_of_trades, total_pnl, amount, sell_price
 
