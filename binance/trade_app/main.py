@@ -49,67 +49,49 @@ app.add_middleware(
     allow_headers=["*"],
 )
 connected = set()
-""" Project secret key for creating session """
 
 
 @app.post("/database")
 def database(database: Database, request: Request, db=Depends(get_db)):
+    """
+    Saves a buy or sell of a bot trade in the database
+    """
     uid = database.bot_id
     buy_value = database.buy_value
     sell_value = database.sell_value
     pnl = database.pnl
 
-    session = request.session
-
-    NOW = datetime.now()
-    dbbot = db.query(Bot).filter(Bot.bot_ids == uid).first()
-
     if buy_value:
-        trade = Trade(
-            bot_id=uid, buy_value=buy_value, timestamp=NOW.strftime("%d/%m/%Y %H:%M:%S")
-        )
-
-        """
-        TRY DB UPDATE
-        """
+        # TRY DB UPDATE
         try:
-            dbbot.trades.append(trade)
-            db.add(dbbot)
-            db.commit()
-            db.refresh(dbbot)
+            save_trade(db, uid, buy_value, sell_value, pnl)
 
         except Exception as error:
-            print(error)
+            logger.error("could not save buy trade: %s", error)
 
-    elif sell_value:
+    else:
         try:
-            trade = db.query(Trade).filter(Trade.bot_id == dbbot.id).first()
-            trade.sell_value = sell_value
-            trade.pnl = pnl
-            db.commit()
+            save_trade(db, uid, buy_value, sell_value, pnl)
 
         except Exception as error:
             raise Exception(error)
 
-    else:
-        raise Exception("cannot find a valid sell_value or buy_value")
-
 
 @app.get("/data")
 def data(request: Request, db=Depends(get_db)):
+    """
+    Returns the bots and trades of the logged in user
+    """
     session = request.session
-    print(session)
+    logger.debug("data requested")
     user = db.query(User).filter(User.email == session.get("email")).first()
 
-    """
-    NEEDED FOR TESTING PURPOSE ONLY
-
-    bots_with_trades = db.query(Bot).options(joinedload(Bot.trades)).all()
-    for bot in bots_with_trades:
-        pass
-        for trade in bot.trades:
-            pass
-    """
+    # NEEDED FOR TESTING PURPOSE ONLY
+    #
+    # bots_with_trades = db.query(Bot).options(joinedload(Bot.trades)).all()
+    # for bot in bots_with_trades:
+    #     for trade in bot.trades:
+    #         pass
 
     if user:
         bots = (
