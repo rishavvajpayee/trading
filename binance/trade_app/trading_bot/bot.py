@@ -163,9 +163,7 @@ class BotClass:
             except Exception as error:
                 raise Exception(f"{error}")
 
-    """
-    Process Function that call the main bot asynchronously
-    """
+    # Process Function that call the main bot asynchronously
 
     def process(
         self,
