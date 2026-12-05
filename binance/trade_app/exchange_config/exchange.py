@@ -45,7 +45,7 @@ async def fetch_balance(exchange, coin=""):
     elif type(exchange) == str:
         exchange = await get_exchange(exchange)
 
-    balance = exchange.fetch_balance()
+    balance = await asyncio.to_thread(exchange.fetch_balance)
     account = {}
     if coin == "":
         for coin in balance["total"]:
