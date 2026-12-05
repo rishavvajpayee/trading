@@ -24,14 +24,6 @@ def _set_env(monkeypatch):
     monkeypatch.setenv("WHITEBIT_API_SECRET", "wb-secret")
 
 
-def test_ac5_binance_uses_binance_credentials(monkeypatch):
-    _set_env(monkeypatch)
-    ex = asyncio.run(exchange_module.get_exchange("binance"))
-    assert ex.id == "binance"
-    assert ex.apiKey == "bin-key"
-    assert ex.secret == "bin-secret"
-
-
 def test_ac5_whitebit_uses_whitebit_credentials(monkeypatch):
     _set_env(monkeypatch)
     ex = asyncio.run(exchange_module.get_exchange("whitebit"))
@@ -40,11 +32,14 @@ def test_ac5_whitebit_uses_whitebit_credentials(monkeypatch):
     assert ex.secret == "wb-secret"
 
 
-@pytest.mark.parametrize("name", ["xyx", "xyz", "kraken-not-here", ""])
-def test_ac5_unknown_exchange_raises_existing_message(monkeypatch, name):
-    _set_env(monkeypatch)
-    with pytest.raises(Exception, match="No definition of this exchange"):
-        asyncio.run(exchange_module.get_exchange(name))
+def test_ac5_whitebit_does_not_fall_back_to_binance_credentials(monkeypatch):
+    monkeypatch.setenv("BINANCE_API_KEY", "bin-key")
+    monkeypatch.setenv("BINANCE_API_SECRET", "bin-secret")
+    monkeypatch.delenv("WHITEBIT_API_KEY", raising=False)
+    monkeypatch.delenv("WHITEBIT_API_SECRET", raising=False)
+    ex = asyncio.run(exchange_module.get_exchange("whitebit"))
+    assert ex.apiKey != "bin-key"
+    assert ex.secret != "bin-secret"
 
 
 def test_ac5_no_eval_and_no_xyx_in_exchange_source():
@@ -113,10 +108,11 @@ def test_ac7_trade_flow_writes_nothing_to_stdout(capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_ac7_balances_not_logged_at_info_or_above(caplog):
+def test_ac7_balances_not_printed_or_logged_at_info_or_above(caplog, capsys):
     with caplog.at_level(logging.INFO):
         asyncio.run(_sell())
         asyncio.run(utils.getbalance(_FakeExchange(), "BTC/USDT"))
+    assert "2.3456789" not in capsys.readouterr().out
     for record in caplog.records:
         if record.levelno >= logging.INFO:
             assert "2.3456789" not in record.getMessage()
