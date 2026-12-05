@@ -172,45 +172,21 @@ async def sell_function(
 async def buy_function(response, websocket, uid, exchange, symbol, price):
     """Buys assest from the money present in the exchange"""
     try:
-        current_price = (
-            exchange.fetch_ticker(symbol)["ask"]
-            + exchange.fetch_ticker(symbol)["bid"] / 2
-        )
+        current_price = await get_mid_price(exchange, symbol)
         amount = price / current_price
-        order = exchange.create_order(
+        order = await asyncio.to_thread(
+            exchange.create_order,
             symbol,
             "market",
             "buy",
             amount,
         )
 
-        """
-        """
-
         if order:
             await websocket.send(f"{{status : success, order : {order}}}")
-            print(order)
-            """
-            Bot Trade start save in DB
-            """
-            try:
-                url = "http://localhost:8007/database"
-
-                payload = json.dumps(
-                    {
-                        "bot_id": str(uid),
-                        "buy_value": response,
-                        "sell_value": None,
-                        "pnl": None,
-                    }
-                )
-                headers = {"Content-Type": "application/json"}
-
-                dbresp = requests.request("POST", url, headers=headers, data=payload)
-                print(dbresp.text)
-
-            except Exception as error:
-                raise Exception(error)
+            logger.debug("order: %s", order)
+            # Bot Trade start save in DB
+            await persist_trade(uid, buy_value=response)
 
         else:
             await websocket.send(f"{{status : Failed, order : {order}}}")
