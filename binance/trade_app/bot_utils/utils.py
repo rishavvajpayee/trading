@@ -1,37 +1,63 @@
 """
 Utility functions for running Bot
 """
+import asyncio
+import logging
 import ccxt
-import json
-import requests
 from fastapi import HTTPException
 from exchange_config.exchange import fetch_balance, get_exchange
+from database.config import SessionLocal
+from database.trades import save_trade
+
+logger = logging.getLogger(__name__)
 
 
 async def per_trade_calc(pt_buy, pt_sell):
+    """Returns the profit or loss of one trade"""
     calc = pt_sell - pt_buy
     return calc
 
 
+async def get_mid_price(exchange, ticker):
+    """Returns the mid price (ask + bid) / 2 using a single fetch_ticker call"""
+    tick = await asyncio.to_thread(exchange.fetch_ticker, ticker)
+    return (tick["ask"] + tick["bid"]) / 2
+
+
 async def fetch_curr_price(exchange, ticker):
-    price = (
-        exchange.fetch_ticker(ticker)["ask"] + exchange.fetch_ticker(ticker)["bid"] / 2
-    )
-    return price
+    """Returns the current mid price of the ticker"""
+    return await get_mid_price(exchange, ticker)
 
 
 async def getbalance(exchange, ticker):
+    """Returns the balance of the base coin of the ticker"""
     balance = await fetch_balance(exchange)
-    print(balance)
+    logger.debug("balance: %s", balance)
     return balance[ticker.split("/")[0]]
 
 
 async def get_price(exchange, ticker, price):
-    current_price = (
-        exchange.fetch_ticker(ticker)["ask"] + exchange.fetch_ticker(ticker)["bid"] / 2
-    )
+    """Returns the amount of the ticker that can be bought for price"""
+    current_price = await get_mid_price(exchange, ticker)
     amount = price / current_price
     return amount, exchange
+
+
+def _save_trade_sync(uid, buy_value, sell_value, pnl):
+    """Opens its own DB session and saves the trade"""
+    db = SessionLocal()
+    try:
+        save_trade(db, str(uid), buy_value, sell_value, pnl)
+    finally:
+        db.close()
+
+
+async def persist_trade(uid, buy_value=None, sell_value=None, pnl=None):
+    """Saves the trade in the DB in a worker thread, logs failures"""
+    try:
+        await asyncio.to_thread(_save_trade_sync, uid, buy_value, sell_value, pnl)
+    except Exception:
+        logger.exception("could not save trade of bot %s", uid)
 
 
 async def withdraw_function(
