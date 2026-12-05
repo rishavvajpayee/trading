@@ -76,8 +76,16 @@ def session_factory(monkeypatch):
     return factory
 
 
-class BrokenDb:
-    def query(self, *a, **k):
+class CommitFailsDb:
+    """Wraps a real session but fails on commit."""
+
+    def __init__(self, db):
+        self._db = db
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
+
+    def commit(self):
         raise RuntimeError("db down")
 
 
@@ -105,14 +113,15 @@ def test_database_endpoint_saves_buy_then_sell(main, session_factory):
     s.close()
 
 
-def test_database_endpoint_buy_failure_is_swallowed(main):
-    main.database(main.Database(bot_id="uid1", buy_value=1000), FakeRequest(), BrokenDb())
+def test_database_endpoint_buy_save_failure_is_swallowed(main, session_factory):
+    db = CommitFailsDb(session_factory())
+    main.database(main.Database(bot_id="uid1", buy_value=1000), FakeRequest(), db)
 
 
-def test_database_endpoint_sell_failure_raises(main):
+def test_database_endpoint_sell_without_trade_raises(main, session_factory):
+    db = session_factory()
     with pytest.raises(Exception):
         main.database(
-            main.Database(bot_id="uid1", sell_value=1, pnl=1),
-            FakeRequest(),
-            BrokenDb(),
+            main.Database(bot_id="uid1", sell_value=1, pnl=1), FakeRequest(), db
         )
+    db.close()
