@@ -243,25 +243,8 @@ async def sold(
     if last_sell == None and done_number_of_trades == total_number_of_trades:
         last_sell = sell_price
         pnl = last_sell - initial_buy
-        """ Bot Trade start save in DB """
-        try:
-            url = "http://localhost:8007/database"
-
-            payload = json.dumps(
-                {
-                    "bot_id": str(uid),
-                    "buy_value": None,
-                    "sell_value": last_sell,
-                    "pnl": pnl,
-                }
-            )
-            headers = {"Content-Type": "application/json"}
-
-            response = requests.request("POST", url, headers=headers, data=payload)
-            print(response.text)
-
-        except Exception as error:
-            raise Exception(error)
+        # Bot Trade start save in DB
+        await persist_trade(uid, sell_value=last_sell, pnl=pnl)
 
         await withdraw_function(
             response,
