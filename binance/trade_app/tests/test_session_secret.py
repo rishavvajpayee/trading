@@ -14,6 +14,12 @@ def stub_heavy_modules(monkeypatch):
 
     ml_api.vivek_api = vivek_api
     monkeypatch.setitem(sys.modules, "machine_learning.ml_api", ml_api)
+    import pydantic.networks
+
+    # email-validator may not be installed; the models only need to import
+    monkeypatch.setattr(
+        pydantic.networks, "import_email_validator", lambda: None, raising=False
+    )
     monkeypatch.delitem(sys.modules, "main", raising=False)
     yield
     sys.modules.pop("main", None)
