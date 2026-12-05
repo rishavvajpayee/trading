@@ -80,18 +80,14 @@ async def withdraw_function(
         )
 
     try:
-        """
-        amount = await getbalance(exchange, symbol)
-        order = await exchange.withdraw(
-                    code=symbol.split("/")[0],
-                    amount=amount,
-                    address = address,
-                    tag = None,
-                    params = {
-                        "network" : "ARB"
-                    }
-                )
-        """
+        # amount = await getbalance(exchange, symbol)
+        # order = await exchange.withdraw(
+        #     code=symbol.split("/")[0],
+        #     amount=amount,
+        #     address=address,
+        #     tag=None,
+        #     params={"network": "ARB"},
+        # )
         order = "Withdrawed"
         await websocket.send(f"{{status : success, order : {order}}}")
 
