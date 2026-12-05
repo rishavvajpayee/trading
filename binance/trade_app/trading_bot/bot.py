@@ -1,5 +1,9 @@
+"""
+Trading bot that runs all the time
+"""
 import os
 import asyncio
+import logging
 import websockets
 from multiprocessing import Process
 from machine_learning.ml_api import vivek_api
