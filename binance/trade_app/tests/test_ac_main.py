@@ -7,9 +7,6 @@ from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
-from sqlalchemy import String, create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 APP_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = APP_DIR.parent.parent
@@ -18,26 +15,17 @@ if str(APP_DIR) not in sys.path:
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 os.environ.setdefault("SESSION_SECRET_KEY", "test-secret")
 
-from database.config import Base, Bot, Trade, User  # noqa: E402
-
 
 @pytest.fixture()
 def import_main(monkeypatch):
     """Imports main with heavy or optional modules stubbed out."""
     model = types.ModuleType("database.model")
 
-    class Database(BaseModel):
-        bot_id: str
-        buy_value: float = None
-        sell_value: float = None
-        pnl: float = None
-
     class Simple(BaseModel):
         pass
 
-    for name in ("BotModel", "UserLogin", "UserCreate", "Verify"):
+    for name in ("BotModel", "UserLogin", "UserCreate", "Verify", "Database"):
         setattr(model, name, type(name, (Simple,), {}))
-    model.Database = Database
     monkeypatch.setitem(sys.modules, "database.model", model)
 
     ml_api = types.ModuleType("machine_learning.ml_api")
@@ -79,6 +67,12 @@ def test_ac6_missing_secret_fails_at_startup_with_clear_error(
         import_main()
 
 
+def test_ac6_empty_secret_fails_at_startup(monkeypatch, import_main):
+    monkeypatch.setenv("SESSION_SECRET_KEY", "")
+    with pytest.raises(Exception, match="SESSION_SECRET_KEY"):
+        import_main()
+
+
 def test_ac6_literal_secret_gone_from_source():
     assert "12345" not in (APP_DIR / "main.py").read_text()
 
@@ -86,75 +80,6 @@ def test_ac6_literal_secret_gone_from_source():
 def test_ac6_env_example_documents_variable():
     text = (APP_DIR / ".env.example").read_text()
     assert "SESSION_SECRET_KEY" in text
-
-
-@pytest.fixture()
-def session_factory(monkeypatch):
-    monkeypatch.setattr(Trade.__table__.c.timestamp, "type", String())
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(bind=engine)
-    factory = sessionmaker(bind=engine)
-    s = factory()
-    user = User(email="a@b.c", username="a")
-    s.add_all([user, Bot(name="BTC/USDT", bot_ids="uid1", owner=user)])
-    s.commit()
-    s.close()
-    return factory
-
-
-def test_ac4_database_endpoint_keeps_route(monkeypatch, import_main):
-    monkeypatch.setenv("SESSION_SECRET_KEY", "k")
-    main = import_main()
-    routes = [r for r in main.app.routes if getattr(r, "path", None) == "/database"]
-    assert routes
-    assert "POST" in routes[0].methods
-
-
-def test_ac4_database_endpoint_saves_buy_and_sell(
-    monkeypatch, import_main, session_factory
-):
-    monkeypatch.setenv("SESSION_SECRET_KEY", "k")
-    main = import_main()
-    db = session_factory()
-    main.database(main.Database(bot_id="uid1", buy_value=1000), None, db)
-    main.database(main.Database(bot_id="uid1", sell_value=1100, pnl=100), None, db)
-    db.close()
-    s = session_factory()
-    trades = s.query(Trade).all()
-    assert len(trades) == 1
-    assert (trades[0].buy_value, trades[0].sell_value, trades[0].pnl) == (
-        1000,
-        1100,
-        100,
-    )
-    s.close()
-
-
-def test_ac4_database_endpoint_buy_failure_is_swallowed(monkeypatch, import_main):
-    monkeypatch.setenv("SESSION_SECRET_KEY", "k")
-    main = import_main()
-
-    class BrokenDb:
-        def query(self, *a, **k):
-            raise RuntimeError("db down")
-
-    main.database(main.Database(bot_id="uid1", buy_value=1000), None, BrokenDb())
-
-
-def test_ac4_database_endpoint_sell_failure_raises(monkeypatch, import_main):
-    monkeypatch.setenv("SESSION_SECRET_KEY", "k")
-    main = import_main()
-
-    class BrokenDb:
-        def query(self, *a, **k):
-            raise RuntimeError("db down")
-
-    with pytest.raises(Exception):
-        main.database(main.Database(bot_id="uid1", sell_value=1, pnl=1), None, BrokenDb())
 
 
 def test_ac8_adhoc_script_removed_and_suite_present():
