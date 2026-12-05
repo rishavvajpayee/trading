@@ -79,9 +79,10 @@ def test_get_exchange_binance_builds_ccxt_binance(monkeypatch):
     assert (ex.apiKey, ex.secret) == ("bin-key", "bin-secret")
 
 
-def test_get_exchange_unknown_name_message():
+@pytest.mark.parametrize("name", ["nope", "xyx", ""])
+def test_get_exchange_unknown_name_message(name):
     with pytest.raises(Exception) as info:
-        asyncio.run(get_exchange("nope"))
+        asyncio.run(get_exchange(name))
     assert str(info.value) == (
         "No definition of this exchange found in environment variables"
     )
@@ -157,7 +158,9 @@ def test_sell_function_empty_order_sends_failed_status():
 
 def test_withdraw_function_sends_summary_messages():
     ws = FakeWebsocket()
-    asyncio.run(utils.withdraw_function(1000, ws, "uid1", 42, FakeExchange(), "BTC/USDT"))
+    asyncio.run(
+        utils.withdraw_function(1000, ws, "uid1", 42, FakeExchange(), "BTC/USDT")
+    )
     assert any("Withdrawed" in m for m in ws.messages)
     assert any("WITHDRAWED" in m for m in ws.messages)
     assert any("TOTAL P&L" in m and "42" in m for m in ws.messages)
