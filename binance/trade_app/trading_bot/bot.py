@@ -48,11 +48,9 @@ class BotClass:
         symbol = ticker
 
         while bot and done_number_of_trades < total_number_of_trades:
-            """
-            Connect to the websocket server running on other port
-            to communicate real time with any client that connects to
-            this server.
-            """
+            # Connect to the websocket server running on other port
+            # to communicate real time with any client that connects to
+            # this server.
             try:
                 async with websockets.connect(
                     os.environ.get("LOCAL_WEBSOCKET_URL")
