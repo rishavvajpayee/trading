@@ -150,8 +150,10 @@ class BotClass:
                                 )
                                 flag = False
                                 buyed = False
-                                print(
-                                    f"{{trade complete : {done_number_of_trades}, uid : {uid}}}"
+                                logger.info(
+                                    "trade complete : %s, uid : %s",
+                                    done_number_of_trades,
+                                    uid,
                                 )
                                 break
 
