@@ -116,12 +116,15 @@ class BotClass:
                                 response, stop_loss=loss, buy=buyprice, profit=profit
                             )
                             balance = await getbalance(exchange, ticker)
-                            print(balance)
+                            logger.debug("balance: %s", balance)
                             current_price = await fetch_curr_price(exchange, ticker)
 
                             current_price = balance * current_price
-                            print(
-                                f"Current price : {current_price} , stop_loss : {stop_loss}, profit_margin : {profit_margin}"
+                            logger.debug(
+                                "Current price : %s , stop_loss : %s, profit_margin : %s",
+                                current_price,
+                                stop_loss,
+                                profit_margin,
                             )
 
                             if (
