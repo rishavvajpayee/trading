@@ -196,8 +196,6 @@ async def delete(request: Request, db=Depends(get_db)):
 
     session = request.session
     user = db.query(User).filter(User.email == session.get("email")).first()
-    print(session.get("email"))
-    print(user)
     if user:
         db.delete(user)
         db.commit()
