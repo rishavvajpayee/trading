@@ -7,6 +7,23 @@ from database.config import Base, Bot, Trade, User
 from database.trades import save_trade
 
 
+class _FakeNow:
+    def strftime(self, fmt):
+        # SQLite's DateTime column only accepts datetime objects
+        return datetime(2024, 1, 2, 3, 4, 5)
+
+
+class _FakeDatetime:
+    @staticmethod
+    def now():
+        return _FakeNow()
+
+
+@pytest.fixture(autouse=True)
+def fake_clock(monkeypatch):
+    monkeypatch.setattr("database.trades.datetime", _FakeDatetime)
+
+
 @pytest.fixture()
 def db():
     engine = create_engine(
