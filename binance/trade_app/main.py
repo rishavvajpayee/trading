@@ -1,9 +1,12 @@
 """
 Main FastAPI endpoints and host
 """
+import os
 import uuid
+import logging
 import uvicorn
-from datetime import datetime
+from dotenv import load_dotenv
+from database.trades import save_trade
 from starlette.middleware.sessions import SessionMiddleware
 from database.model import BotModel, UserLogin, UserCreate, Verify, Database
 from fastapi import FastAPI, HTTPException, WebSocket, Depends, Request
