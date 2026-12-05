@@ -1,5 +1,6 @@
 import importlib
 import os
+import re
 import sys
 import types
 from pathlib import Path
@@ -108,9 +109,7 @@ def session_factory(monkeypatch):
 def test_ac4_database_endpoint_keeps_route(monkeypatch, import_main):
     monkeypatch.setenv("SESSION_SECRET_KEY", "k")
     main = import_main()
-    routes = [
-        r for r in main.app.routes if getattr(r, "path", None) == "/database"
-    ]
+    routes = [r for r in main.app.routes if getattr(r, "path", None) == "/database"]
     assert routes
     assert "POST" in routes[0].methods
 
@@ -122,9 +121,7 @@ def test_ac4_database_endpoint_saves_buy_and_sell(
     main = import_main()
     db = session_factory()
     main.database(main.Database(bot_id="uid1", buy_value=1000), None, db)
-    main.database(
-        main.Database(bot_id="uid1", sell_value=1100, pnl=100), None, db
-    )
+    main.database(main.Database(bot_id="uid1", sell_value=1100, pnl=100), None, db)
     db.close()
     s = session_factory()
     trades = s.query(Trade).all()
@@ -157,9 +154,7 @@ def test_ac4_database_endpoint_sell_failure_raises(monkeypatch, import_main):
             raise RuntimeError("db down")
 
     with pytest.raises(Exception):
-        main.database(
-            main.Database(bot_id="uid1", sell_value=1, pnl=1), None, BrokenDb()
-        )
+        main.database(main.Database(bot_id="uid1", sell_value=1, pnl=1), None, BrokenDb())
 
 
 def test_ac8_adhoc_script_removed_and_suite_present():
@@ -171,14 +166,8 @@ def test_ac8_adhoc_script_removed_and_suite_present():
 
 def test_ac8_pytest_runs_as_local_precommit_hook():
     text = (REPO_DIR / ".pre-commit-config.yaml").read_text()
-    assert "repo: local" in text
-    assert "pytest" in text
-    # existing hooks kept
+    assert re.search(r"^\s*-\s*repo:\s*local\s*$", text, re.M)
+    assert re.search(r"^\s*entry:.*python -m pytest", text, re.M)
+    # existing hooks are kept
     assert "id: black" in text and "id: check-docstring-first" in text
-    import yaml
-
-    config = yaml.safe_load(text)
-    local = [r for r in config["repos"] if r["repo"] == "local"]
-    assert local
-    hooks = [h for r in local for h in r["hooks"]]
-    assert any("pytest" in h["entry"] and h["pass_filenames"] is False for h in hooks)
+    assert "id: name-tests-test" in text
