@@ -22,7 +22,10 @@ from fastapi import status
 from sqlalchemy.orm import joinedload
 from fastapi.middleware.cors import CORSMiddleware
 
-""" FastAPI app instance """
+load_dotenv()
+logger = logging.getLogger(__name__)
+
+# FastAPI app instance
 app = FastAPI()
 
 origins = [
@@ -30,7 +33,12 @@ origins = [
     "http://127.0.0.1:3000",
 ]
 
-app.add_middleware(SessionMiddleware, secret_key="12345", max_age=60 * 60)
+# Project secret key for creating session
+session_secret_key = os.environ.get("SESSION_SECRET_KEY")
+if not session_secret_key:
+    raise RuntimeError("SESSION_SECRET_KEY must be set")
+
+app.add_middleware(SessionMiddleware, secret_key=session_secret_key, max_age=60 * 60)
 
 
 app.add_middleware(
