@@ -20,23 +20,14 @@ async def get_exchange(exchange):
     in order to connect with your own exchange
     """
 
-    exchange_dict = {
-        "binance": f"""ccxt.binance({{
-            'apiKey': "{os.environ.get("BINANCE_API_KEY")}",
-            'secret': "{os.environ.get("BINANCE_API_SECRET")}",
-        }})""",
-        "whitebit": f"""ccxt.whitebit({{
-            'apiKey': "{os.environ.get("BINANCE_API_KEY")}",
-            'secret': "{os.environ.get("BINANCE_API_SECRET")}",
-        }})""",
-        "xyx": f"""ccxt.xyz({{
-            'apiKey': "{os.environ.get("XYZ_API_KEY")}",
-            'secret': "{os.environ.get("XYZ_API_SECRET")}",
-        }})""",
-    }
-
     try:
-        exchange = eval(exchange_dict[f"{exchange}"])
+        exchange_class, prefix = EXCHANGES[exchange]
+        exchange = exchange_class(
+            {
+                "apiKey": os.environ.get(f"{prefix}_API_KEY"),
+                "secret": os.environ.get(f"{prefix}_API_SECRET"),
+            }
+        )
 
     except Exception as error:
         raise Exception("No definition of this exchange found in environment variables")
