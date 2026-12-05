@@ -182,6 +182,9 @@ def verify_otp(user: Verify, db=Depends(get_db)):
 
 @app.post("/logout")
 async def logout_user(request: Request):
+    """
+    Logs out the current user
+    """
     logout.logout(request)
 
 
