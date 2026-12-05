@@ -232,10 +232,7 @@ async def generator(
     except Exception as error:
         return {"status": f"Database updation failed : {error}"}
 
-    """
-    Once Done return values
-    """
-
+    # Once Done return values
     return {
         "uid": uid,
         "status": "running successfully",
