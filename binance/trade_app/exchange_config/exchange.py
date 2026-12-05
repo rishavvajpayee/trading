@@ -1,9 +1,16 @@
 import os
+import asyncio
 import ccxt
 from dotenv import load_dotenv
 
-"loads the environment variables to be accessed by this py file"
+# loads the environment variables to be accessed by this py file
 load_dotenv()
+
+# supported exchanges: name -> (ccxt class, environment variable prefix)
+EXCHANGES = {
+    "binance": (ccxt.binance, "BINANCE"),
+    "whitebit": (ccxt.whitebit, "WHITEBIT"),
+}
 
 
 async def get_exchange(exchange):
