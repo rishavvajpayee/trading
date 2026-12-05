@@ -129,13 +129,15 @@ async def sell_function(
         # balance = balance[symbol.split("/")[0]]
 
         balance = await getbalance(exchange, symbol)
-        print(balance)
+        logger.debug("balance: %s", balance)
         amount = balance
         current_price = await fetch_curr_price(exchange, symbol)
 
         sell_price = balance * current_price
-        order = exchange.create_order(symbol, "market", "sell", amount)
-        print(order)
+        order = await asyncio.to_thread(
+            exchange.create_order, symbol, "market", "sell", amount
+        )
+        logger.debug("order: %s", order)
         if order:
             await websocket.send(f"{{SOLD : {amount}, uid : {uid}, order : {order}}}")
         else:
