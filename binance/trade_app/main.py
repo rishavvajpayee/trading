@@ -248,5 +248,6 @@ async def bot(botdata: BotModel, request: Request, db=Depends(get_db)):
 
 
 if __name__ == "__main__":
-    print(app)
+    logging.basicConfig(level=logging.INFO)
+    logger.info("starting %s", app)
     uvicorn.run("main:app", host="localhost", port=8007, log_level="info", reload=False)
