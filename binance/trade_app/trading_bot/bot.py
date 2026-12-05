@@ -57,19 +57,10 @@ class BotClass:
                 ) as websocket:
                     flag = True
 
-                    """
-                    Exception handling for any Exceptions
-                    """
+                    # Exception handling for any Exceptions
                     try:
                         response = price
-                        """
-                        i need to add the Trade DB setup here to update the
-                        bot trading data.
-                        """
-
-                        """
-                        Api to be called to get the buy sell indication
-                        """
+                        # Api to be called to get the buy sell indication
                         api_resp = await vivek_api()
 
                         if api_resp == None:
