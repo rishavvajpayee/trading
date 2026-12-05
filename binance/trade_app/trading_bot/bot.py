@@ -12,12 +12,10 @@ from database.config import Bot, Trade
 from bot_utils.utils import buy_function, sold, check, getbalance, fetch_curr_price
 from dotenv import load_dotenv
 
-""" loads the environment """
+# loads the environment
 load_dotenv()
 
-"""
-TRADING BOT THAT RUNS ALL THE TIME
-"""
+logger = logging.getLogger(__name__)
 
 
 class BotClass:
