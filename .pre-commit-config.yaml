@@ -32,3 +32,12 @@ repos:
     rev: 22.10.0
     hooks:
       - id: black
+
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: python -m pytest -c binance/trade_app/pytest.ini -q
+        language: system
+        pass_filenames: false
+        types: [python]
