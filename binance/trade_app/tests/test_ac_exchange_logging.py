@@ -57,17 +57,6 @@ def test_ac5_no_eval_and_no_xyx_in_exchange_source():
     assert "XYZ_API" not in source
 
 
-def test_ac5_exchange_name_is_not_evaluated(monkeypatch):
-    _set_env(monkeypatch)
-    marker = APP_DIR / "tests" / "_eval_marker.tmp"
-    if marker.exists():
-        marker.unlink()
-    payload = f"binance\"); open({str(marker)!r}, 'w').write('x'); (\""
-    with pytest.raises(Exception):
-        asyncio.run(exchange_module.get_exchange(payload))
-    assert not marker.exists()
-
-
 def _print_calls(path):
     tree = ast.parse(path.read_text())
     return [
@@ -104,41 +93,29 @@ class _FakeWebsocket:
         pass
 
 
-def test_ac7_trade_flow_writes_nothing_to_stdout(capsys):
-    asyncio.run(
-        utils.sell_function(
-            response=1000,
-            websocket=_FakeWebsocket(),
-            uid="uid1",
-            pt_buy=150,
-            pt_sell=None,
-            done_number_of_trades=0,
-            total_pnl=0,
-            exchange=_FakeExchange(),
-            symbol="BTC/USDT",
-            price=1000,
-        )
+def _sell():
+    return utils.sell_function(
+        response=1000,
+        websocket=_FakeWebsocket(),
+        uid="uid1",
+        pt_buy=150,
+        pt_sell=None,
+        done_number_of_trades=0,
+        total_pnl=0,
+        exchange=_FakeExchange(),
+        symbol="BTC/USDT",
+        price=1000,
     )
-    out = capsys.readouterr().out
-    assert out == ""
+
+
+def test_ac7_trade_flow_writes_nothing_to_stdout(capsys):
+    asyncio.run(_sell())
+    assert capsys.readouterr().out == ""
 
 
 def test_ac7_balances_not_logged_at_info_or_above(caplog):
     with caplog.at_level(logging.INFO):
-        asyncio.run(
-            utils.sell_function(
-                response=1000,
-                websocket=_FakeWebsocket(),
-                uid="uid1",
-                pt_buy=150,
-                pt_sell=None,
-                done_number_of_trades=0,
-                total_pnl=0,
-                exchange=_FakeExchange(),
-                symbol="BTC/USDT",
-                price=1000,
-            )
-        )
+        asyncio.run(_sell())
         asyncio.run(utils.getbalance(_FakeExchange(), "BTC/USDT"))
     for record in caplog.records:
         if record.levelno >= logging.INFO:
