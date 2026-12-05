@@ -71,7 +71,7 @@ async def withdraw_function(
     """Withdraw the amount from exchange to any wallet ( Metamask )"""
 
     try:
-        """get address from the DB"""
+        # get address from the DB
         address = ""
 
     except Exception as e:
