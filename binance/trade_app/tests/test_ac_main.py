@@ -59,7 +59,9 @@ def test_ac6_secret_comes_from_environment(monkeypatch, import_main):
     assert _session_kwargs(main.app)["secret_key"] == "from-env-value"
 
 
-def test_ac6_missing_secret_fails_at_startup_with_clear_error(monkeypatch, import_main):
+def test_ac6_missing_secret_fails_at_startup_with_clear_error(
+    monkeypatch, import_main
+):
     monkeypatch.delenv("SESSION_SECRET_KEY", raising=False)
     with pytest.raises(Exception, match="SESSION_SECRET_KEY"):
         import_main()

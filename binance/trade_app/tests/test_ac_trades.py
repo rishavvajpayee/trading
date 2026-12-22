@@ -75,7 +75,9 @@ def test_ac4_buy_saves_trade_row_directly_in_db(session_factory, monkeypatch):
 
     monkeypatch.setattr(requests, "request", no_http)
     ws = FakeWebsocket()
-    asyncio.run(utils.buy_function(1000, ws, "uid1", FakeExchange(), "BTC/USDT", 1000))
+    asyncio.run(
+        utils.buy_function(1000, ws, "uid1", FakeExchange(), "BTC/USDT", 1000)
+    )
     rows = _trades(session_factory)
     assert len(rows) == 1
     assert rows[0][1] == 1000
@@ -85,9 +87,7 @@ def test_ac4_buy_saves_trade_row_directly_in_db(session_factory, monkeypatch):
 
 def test_ac4_final_sell_saves_sell_value_and_pnl(session_factory):
     asyncio.run(
-        utils.buy_function(
-            1000, FakeWebsocket(), "uid1", FakeExchange(), "BTC/USDT", 1000
-        )
+        utils.buy_function(1000, FakeWebsocket(), "uid1", FakeExchange(), "BTC/USDT", 1000)
     )
     ws = FakeWebsocket()
     done, total_pnl = asyncio.run(
@@ -118,9 +118,7 @@ def test_ac4_final_sell_saves_sell_value_and_pnl(session_factory):
 
 def test_ac4_sell_not_saved_before_final_trade(session_factory):
     asyncio.run(
-        utils.buy_function(
-            1000, FakeWebsocket(), "uid1", FakeExchange(), "BTC/USDT", 1000
-        )
+        utils.buy_function(1000, FakeWebsocket(), "uid1", FakeExchange(), "BTC/USDT", 1000)
     )
     asyncio.run(
         utils.sold(
@@ -165,19 +163,8 @@ def test_ac4_db_failure_on_final_sell_does_not_abort(monkeypatch, caplog):
     with caplog.at_level("ERROR"):
         done, _ = asyncio.run(
             utils.sold(
-                1000,
-                0,
-                1,
-                1000,
-                None,
-                ws,
-                "uid1",
-                150,
-                None,
-                0,
-                FakeExchange(),
-                "BTC/USDT",
-                1000,
+                1000, 0, 1, 1000, None, ws, "uid1", 150, None, 0,
+                FakeExchange(), "BTC/USDT", 1000,
             )
         )
     assert done == 1
