@@ -1,9 +1,12 @@
+import logging
 import uuid
 import asyncio
 import websockets
 from multiprocessing import Process
 from exchange_config.exchange import get_exchange
 from machine_learning.ml_api import vivek_api
+
+logger = logging.getLogger(__name__)
 
 
 async def withdraw_function(response, websocket, uid, last_sell, initial_buy):
@@ -116,9 +119,10 @@ class TestBot:
                         count += 1
                         flag = False
                         buyed = False
-                        print("socket closed")
+                        logger.info("socket closed")
 
     def process(self, loss, profit, number_of_trades, uid, ticker):
+        logging.basicConfig(level=logging.INFO)
         asyncio.run(self.test(loss, profit, number_of_trades, uid, ticker))
 
 
