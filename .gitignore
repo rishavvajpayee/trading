@@ -6,3 +6,4 @@ settings.json
 .pyc*
 versions
 .python-version
+binance/.env
