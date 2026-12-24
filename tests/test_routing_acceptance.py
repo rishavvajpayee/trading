@@ -7,6 +7,7 @@ depend on the installed websockets version or on real sockets.
 import ast
 import asyncio
 import importlib.util
+import inspect
 import os
 import re
 import unittest
@@ -84,6 +85,13 @@ class Conn:
         self.close_code = code
 
 
+def call(server, conn, path=None):
+    """Call the handler the way websockets does: with a path only if it takes one."""
+    if len(inspect.signature(server.handler).parameters) >= 2:
+        return server.handler(conn, path)
+    return server.handler(conn)
+
+
 async def settle():
     for _ in range(20):
         await asyncio.sleep(0)
@@ -91,7 +99,7 @@ async def settle():
 
 class RoutingTests(unittest.TestCase):
     def start(self, server, conn, path=None):
-        return asyncio.ensure_future(server.handler(conn, path))
+        return asyncio.ensure_future(call(server, conn, path))
 
     def test_ac1_same_uid_receives(self):
         server = load_server()
@@ -133,7 +141,7 @@ class RoutingTests(unittest.TestCase):
         async def go():
             for path in ("/", ""):
                 c = Conn(path)
-                await asyncio.wait_for(server.handler(c, path), 2)
+                await asyncio.wait_for(call(server, c, path), 2)
                 self.assertEqual(c.close_code, 1008)
 
         asyncio.run(go())
