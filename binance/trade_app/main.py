@@ -6,7 +6,7 @@ import uvicorn
 from datetime import datetime
 from starlette.middleware.sessions import SessionMiddleware
 from database.model import BotModel, UserLogin, UserCreate, Verify, Database
-from fastapi import FastAPI, HTTPException, WebSocket, Depends, Request
+from fastapi import FastAPI, HTTPException, Depends, Request
 from database.config import get_db, User, Bot, Trade
 from trading_bot.bot import generator
 from exchange_config.exchange import fetch_balance
@@ -37,7 +37,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-connected = set()
 """ Project secret key for creating session """
 
 
@@ -116,27 +115,6 @@ def data(request: Request, db=Depends(get_db)):
 
     else:
         return {"message": "not Logged in"}
-
-
-@app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
-    """
-    websocket endpoint and works as a ping pong server
-    """
-
-    await websocket.accept()
-    connected.add(websocket)
-    try:
-        while True:
-            message = await websocket.receive_text()
-            for client in websocket:
-                await client.send_text(f"Echoing back: {message}")
-
-    except Exception as error:
-        raise HTTPException(error)
-
-    finally:
-        connected.remove(websocket)
 
 
 @app.post("/login")

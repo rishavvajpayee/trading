@@ -53,7 +53,7 @@ class BotClass:
             """
             try:
                 async with websockets.connect(
-                    os.environ.get("LOCAL_WEBSOCKET_URL")
+                    f"{os.environ.get('LOCAL_WEBSOCKET_URL').rstrip('/')}/{uid}"
                 ) as websocket:
                     flag = True
 

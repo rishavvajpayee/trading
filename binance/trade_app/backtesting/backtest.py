@@ -57,7 +57,7 @@ class TestBot:
         last_sell = None
 
         while bot and count <= number_of_trades:
-            async with websockets.connect("ws://localhost:8765") as websocket:
+            async with websockets.connect(f"ws://localhost:8765/{uid}") as websocket:
                 flag = True
                 try:
                     response = exchange.fetch_ticker(ticker)
