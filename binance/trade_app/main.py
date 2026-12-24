@@ -1,8 +1,12 @@
 """
 Main FastAPI endpoints and host
 """
+import logging
+import os
+import secrets
 import uuid
 import uvicorn
+from dotenv import load_dotenv
 from datetime import datetime
 from starlette.middleware.sessions import SessionMiddleware
 from database.model import BotModel, UserLogin, UserCreate, Verify, Database
@@ -19,7 +23,11 @@ from fastapi import status
 from sqlalchemy.orm import joinedload
 from fastapi.middleware.cors import CORSMiddleware
 
-""" FastAPI app instance """
+load_dotenv()
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# FastAPI app instance
 app = FastAPI()
 
 origins = [
@@ -27,7 +35,15 @@ origins = [
     "http://127.0.0.1:3000",
 ]
 
-app.add_middleware(SessionMiddleware, secret_key="12345", max_age=60 * 60)
+session_secret = os.environ.get("SESSION_SECRET_KEY")
+if not session_secret:
+    session_secret = secrets.token_urlsafe(32)
+    logger.warning(
+        "SESSION_SECRET_KEY is not set; using a random per-process secret, "
+        "sessions will be reset on restart"
+    )
+
+app.add_middleware(SessionMiddleware, secret_key=session_secret, max_age=60 * 60)
 
 
 app.add_middleware(
@@ -38,11 +54,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 connected = set()
-""" Project secret key for creating session """
+# Project secret key for creating session
 
 
 @app.post("/database")
 def database(database: Database, request: Request, db=Depends(get_db)):
+    """Save a bot trade record (buy or sell) in the database"""
     uid = database.bot_id
     buy_value = database.buy_value
     sell_value = database.sell_value
@@ -68,7 +85,7 @@ def database(database: Database, request: Request, db=Depends(get_db)):
             db.refresh(dbbot)
 
         except Exception as error:
-            print(error)
+            logger.exception("failed to save trade: %s", error)
 
     elif sell_value:
         try:
@@ -86,8 +103,8 @@ def database(database: Database, request: Request, db=Depends(get_db)):
 
 @app.get("/data")
 def data(request: Request, db=Depends(get_db)):
+    """Return the data of the logged in user"""
     session = request.session
-    print(session)
     user = db.query(User).filter(User.email == session.get("email")).first()
 
     """
@@ -189,6 +206,7 @@ def verify_otp(user: Verify, db=Depends(get_db)):
 
 @app.post("/logout")
 async def logout_user(request: Request):
+    """Logout the current user"""
     logout.logout(request)
 
 
@@ -200,8 +218,6 @@ async def delete(request: Request, db=Depends(get_db)):
 
     session = request.session
     user = db.query(User).filter(User.email == session.get("email")).first()
-    print(session.get("email"))
-    print(user)
     if user:
         db.delete(user)
         db.commit()
@@ -254,5 +270,5 @@ async def bot(botdata: BotModel, request: Request, db=Depends(get_db)):
 
 
 if __name__ == "__main__":
-    print(app)
+    logger.info("starting app %s", app.title)
     uvicorn.run("main:app", host="localhost", port=8007, log_level="info", reload=False)

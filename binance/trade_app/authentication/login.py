@@ -1,3 +1,4 @@
+import logging
 import os
 import jwt
 import random
@@ -8,6 +9,8 @@ from email.mime.text import MIMEText
 
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 
@@ -63,7 +66,7 @@ def send_otp(to_email):
             server.starttls()
             server.login(smtp_username, smtp_password)
             server.sendmail(smtp_username, to_email, message.as_string())
-            print("send OPT= ", otp)
+            logger.info("OTP sent to %s", to_email)
             return otp
 
     except Exception as e:

@@ -1,3 +1,4 @@
+import logging
 import os
 import asyncio
 import websockets
@@ -8,12 +9,12 @@ from database.config import Bot, Trade
 from bot_utils.utils import buy_function, sold, check, getbalance, fetch_curr_price
 from dotenv import load_dotenv
 
-""" loads the environment """
+# loads the environment
 load_dotenv()
 
-"""
-TRADING BOT THAT RUNS ALL THE TIME
-"""
+logger = logging.getLogger(__name__)
+
+# TRADING BOT THAT RUNS ALL THE TIME
 
 
 class BotClass:
@@ -106,8 +107,10 @@ class BotClass:
                                 done_number_of_trades += 1
                                 flag = False
                                 buyed = False
-                                print(
-                                    f"{{trade complete : {done_number_of_trades}, uid : {uid}}}"
+                                logger.info(
+                                    "trade complete : %s, uid : %s",
+                                    done_number_of_trades,
+                                    uid,
                                 )
 
                         else:
@@ -123,12 +126,15 @@ class BotClass:
                                 response, stop_loss=loss, buy=buyprice, profit=profit
                             )
                             balance = await getbalance(exchange, ticker)
-                            print(balance)
+                            logger.debug("balance: %s", balance)
                             current_price = await fetch_curr_price(exchange, ticker)
 
                             current_price = balance * current_price
-                            print(
-                                f"Current price : {current_price} , stop_loss : {stop_loss}, profit_margin : {profit_margin}"
+                            logger.debug(
+                                "Current price : %s , stop_loss : %s, profit_margin : %s",
+                                current_price,
+                                stop_loss,
+                                profit_margin,
                             )
 
                             if (
@@ -154,8 +160,10 @@ class BotClass:
                                 )
                                 flag = False
                                 buyed = False
-                                print(
-                                    f"{{trade complete : {done_number_of_trades}, uid : {uid}}}"
+                                logger.info(
+                                    "trade complete : %s, uid : %s",
+                                    done_number_of_trades,
+                                    uid,
                                 )
                                 break
 
@@ -165,9 +173,7 @@ class BotClass:
             except Exception as error:
                 raise Exception(f"{error}")
 
-    """
-    Process Function that call the main bot asynchronously
-    """
+    # Process Function that call the main bot asynchronously
 
     def process(
         self,
@@ -180,6 +186,7 @@ class BotClass:
         ticker,
     ):
         """async process"""
+        logging.basicConfig(level=logging.INFO)
         asyncio.run(
             self.runbot(
                 price,
